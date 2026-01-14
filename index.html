@@ -4,38 +4,55 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>MathMantra</title>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700&display=swap" rel="stylesheet">
     <style>
-        :root{--bg:#f30606;--card:#ffffff;--accent:#004eae;--good:#2bb673;--bad:#ff5b5b}
+        :root{
+            --bg1:#ffd7e2; --bg2:#ffe9a8; --card:#ffffff; --accent:#ff6b6b; --accent-2:#6b9bff; --good:#2bb673; --bad:#ff5b5b;
+            --confetti-colors: #ff5b5b, #ffb86b, #ffd56b, #6bffb8, #6bb9ff, #c56bff
+        }
         html,body{height:100%}
         body{
-            margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
-            background:linear-gradient(180deg,#e6f2ff 0%,var(--bg) 100%); display:flex; align-items:center; justify-content:center;
-            padding:24px;
+            margin:0; font-family:'Baloo 2', system-ui, -apple-system, Segoe UI, Roboto, Arial;
+            background: radial-gradient(circle at 20% 10%, var(--bg1), transparent 25%), radial-gradient(circle at 80% 90%, var(--bg2), transparent 25%), linear-gradient(180deg,#e6f9ff 0%,#fff 100%);
+            display:flex; align-items:center; justify-content:center; padding:28px; overflow-x:hidden;
         }
         .card{
-            width:100%; max-width:720px; background:var(--card); border-radius:12px; box-shadow:0 8px 30px rgba(20,40,80,0.08);
-            padding:20px; box-sizing:border-box;
+            width:100%; max-width:780px; background:var(--card); border-radius:18px; box-shadow:0 18px 50px rgba(20,40,80,0.12);
+            padding:26px; box-sizing:border-box; border:4px solid rgba(255,255,255,0.6);
         }
-        h1{margin:0 0 12px 0; font-size:20px;}
-        .controls{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
-        label{font-size:13px; color:#334;}
-        select,input[type="number"]{padding:8px 10px; border-radius:8px; border:1px solid #d7e6ff; background:#f7fbff; font-size:15px;}
-        button{background:var(--accent); color:white; border:none; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:600;}
-        button.secondary{background:#eef6ff; color:var(--accent); border:1px solid #d7eaff; font-weight:600;}
-        .row{display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
-        .question{
-            margin:12px 0; font-size:28px; font-weight:700; min-height:40px; color:#123;
-            display:flex; gap:12px; align-items:center; flex-wrap:wrap;
-        }
-        .answer-input{width:120px; padding:10px; font-size:20px; border-radius:8px; border:1px solid #dfefff;}
-        .feedback{min-height:22px; font-weight:700;}
-        .feedback.good{color:var(--good)}
+        h1{margin:0 0 12px 0; font-size:28px; color:var(--accent-2); letter-spacing:0.5px}
+        .controls{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center}
+        label{font-size:14px; color:#334; display:flex; flex-direction:column}
+        select,input[type="number"]{padding:10px 12px; border-radius:12px; border:1px solid rgba(100,140,255,0.16); background:#fbfdff; font-size:15px}
+        button{background:linear-gradient(180deg,var(--accent),#ff8b8b); color:white; border:none; padding:12px 16px; border-radius:12px; cursor:pointer; font-weight:800; box-shadow:0 8px 20px rgba(255,107,107,0.18); transition:transform .18s ease, box-shadow .18s ease}
+        button:hover{transform:translateY(-6px) rotate(-2deg) scale(1.03); box-shadow:0 18px 34px rgba(0,0,0,0.12)}
+        button.secondary{background:linear-gradient(180deg,#eef6ff,#eaf3ff); color:var(--accent-2); border:1px solid rgba(107,155,255,0.25); font-weight:700}
+        .row{display:flex; gap:12px; align-items:center; margin-bottom:12px; flex-wrap:wrap}
+        .question{margin:14px 0; font-size:34px; font-weight:800; min-height:48px; color:#123; display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+        .question.shake{ animation: shake .6s; }
+        .answer-input{width:140px; padding:12px; font-size:20px; border-radius:12px; border:1px solid #e6f3ff}
+        .feedback{min-height:28px; font-weight:800; font-size:16px}
+        .feedback.good{color:var(--good); text-shadow:0 2px 8px rgba(43,182,115,0.12)}
         .feedback.bad{color:var(--bad)}
-        .stats{display:flex; gap:12px; color:#334; font-size:14px; margin-top:8px;}
+        .stats{display:flex; gap:16px; color:#334; font-size:15px; margin-top:10px; align-items:center}
         .small{font-size:12px; color:#667; margin-left:6px}
         .hint{font-size:13px; color:#556; margin-top:6px}
         footer{margin-top:14px; font-size:12px; color:#667}
-        @media (max-width:520px){ .controls{flex-direction:column} .row{flex-direction:column; align-items:stretch} .answer-input{width:100%} }
+
+        /* playful score pulse */
+        .pulse{ animation: pop .9s ease; }
+        @keyframes pop { 0%{ transform: scale(1)} 30%{ transform: scale(1.45)} 100%{ transform: scale(1)} }
+
+        /* confetti */
+        #confetti{ position:fixed; inset:0; pointer-events:none; overflow:visible }
+        #confetti span{ position:absolute; top:-20px; width:10px; height:14px; border-radius:2px; opacity:0.95; transform-origin:center; animation: fall 1400ms linear forwards; }
+        @keyframes fall{ to { transform: translateY(110vh) rotate(720deg); opacity:0 } }
+
+        /* shake when wrong */
+        @keyframes shakeIt{ 10%{transform:translateX(-8px)} 30%{transform:translateX(8px)} 50%{transform:translateX(-6px)} 70%{transform:translateX(6px)} 100%{transform:translateX(0)} }
+        .question.shake{ animation: shakeIt .6s ease }
+
+        @media (max-width:620px){ .controls{flex-direction:column} .row{flex-direction:column; align-items:stretch} .answer-input{width:100%} h1{font-size:22px} .question{font-size:24px} }
     </style>
 </head>
 <body>
@@ -95,7 +112,7 @@
     </main>
 
     <script>
-        // Simple math practice app
+        // Simple math practice app + playful interactions
         const opEl = document.getElementById('operation');
         const diffEl = document.getElementById('difficulty');
         const countEl = document.getElementById('count');
@@ -112,6 +129,36 @@
         const askedEl = document.getElementById('asked');
         const correctEl = document.getElementById('correct');
         const streakEl = document.getElementById('streak');
+        
+        // confetti container (created dynamically if missing)
+        let confettiEl = document.getElementById('confetti');
+        if (!confettiEl) {
+            confettiEl = document.createElement('div');
+            confettiEl.id = 'confetti';
+            confettiEl.setAttribute('aria-hidden','true');
+            document.body.appendChild(confettiEl);
+        }
+
+        function burstConfetti() {
+            // clear old
+            confettiEl.innerHTML = '';
+            const colors = ['#ff5b5b','#ffb86b','#ffd56b','#6bffb8','#6bb9ff','#c56bff'];
+            const count = 28;
+            for (let i=0;i<count;i++){
+                const s = document.createElement('span');
+                const left = Math.random()*100;
+                const size = 6 + Math.random()*12;
+                s.style.left = left + 'vw';
+                s.style.width = size + 'px';
+                s.style.height = (size*1.2) + 'px';
+                s.style.background = colors[Math.floor(Math.random()*colors.length)];
+                s.style.animationDuration = (1000 + Math.random()*900) + 'ms';
+                s.style.transform = 'rotate(' + (Math.random()*360) + 'deg)';
+                confettiEl.appendChild(s);
+            }
+            // remove after animation
+            setTimeout(()=>{ confettiEl.innerHTML = ''; }, 1800);
+        }
 
         let current = null;
         let stats = {score:0, asked:0, correct:0, streak:0};
@@ -195,12 +242,19 @@
                 stats.streak += 1;
                 feedbackEl.textContent = 'Correct! 🎉';
                 feedbackEl.className = 'feedback good';
+                // playful effects
+                burstConfetti();
+                scoreEl.classList.add('pulse');
+                setTimeout(()=>scoreEl.classList.remove('pulse'),900);
             } else {
                 stats.streak = 0;
                 stats.score -= 2;
                 feedbackEl.textContent = `Not quite. Answer: ${current.ans}`;
                 feedbackEl.className = 'feedback bad';
                 if (current.hint) hintEl.textContent = current.hint;
+                // shake the question to draw attention
+                questionEl.classList.add('shake');
+                setTimeout(()=>questionEl.classList.remove('shake'),650);
             }
             updateStats();
             if (modeCount > 0) {
