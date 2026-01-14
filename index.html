@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MathMantra</title>
+    <style>
+        :root{--bg:#f30606;--card:#ffffff;--accent:#004eae;--good:#2bb673;--bad:#ff5b5b}
+        html,body{height:100%}
+        body{
+            margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+            background:linear-gradient(180deg,#e6f2ff 0%,var(--bg) 100%); display:flex; align-items:center; justify-content:center;
+            padding:24px;
+        }
+        .card{
+            width:100%; max-width:720px; background:var(--card); border-radius:12px; box-shadow:0 8px 30px rgba(20,40,80,0.08);
+            padding:20px; box-sizing:border-box;
+        }
+        h1{margin:0 0 12px 0; font-size:20px;}
+        .controls{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;}
+        label{font-size:13px; color:#334;}
+        select,input[type="number"]{padding:8px 10px; border-radius:8px; border:1px solid #d7e6ff; background:#f7fbff; font-size:15px;}
+        button{background:var(--accent); color:white; border:none; padding:10px 14px; border-radius:8px; cursor:pointer; font-weight:600;}
+        button.secondary{background:#eef6ff; color:var(--accent); border:1px solid #d7eaff; font-weight:600;}
+        .row{display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
+        .question{
+            margin:12px 0; font-size:28px; font-weight:700; min-height:40px; color:#123;
+            display:flex; gap:12px; align-items:center; flex-wrap:wrap;
+        }
+        .answer-input{width:120px; padding:10px; font-size:20px; border-radius:8px; border:1px solid #dfefff;}
+        .feedback{min-height:22px; font-weight:700;}
+        .feedback.good{color:var(--good)}
+        .feedback.bad{color:var(--bad)}
+        .stats{display:flex; gap:12px; color:#334; font-size:14px; margin-top:8px;}
+        .small{font-size:12px; color:#667; margin-left:6px}
+        .hint{font-size:13px; color:#556; margin-top:6px}
+        footer{margin-top:14px; font-size:12px; color:#667}
+        @media (max-width:520px){ .controls{flex-direction:column} .row{flex-direction:column; align-items:stretch} .answer-input{width:100%} }
+    </style>
+</head>
+<body>
+    <main class="card" role="main" aria-labelledby="title">
+        <h1 id="title">Math Practice for Kids</h1>
+
+        <div class="controls" aria-hidden="false">
+            <label>
+                Operation
+                <select id="operation" aria-label="Select operation">
+                    <option value="all">All (mixed)</option>
+                    <option value="add">Addition +</option>
+                    <option value="sub">Subtraction −</option>
+                    <option value="mul">Multiplication ×</option>
+                    <option value="div">Division ÷</option>
+                </select>
+            </label>
+
+            <label>
+                Difficulty
+                <select id="difficulty" aria-label="Select difficulty">
+                    <option value="10">Easy (0–10)</option>
+                    <option value="20">Medium (0–20)</option>
+                    <option value="100">Hard (0–100)</option>
+                </select>
+            </label>
+
+            <label>
+                Questions
+                <input id="count" type="number" value="0" min="0" title="0 = practice mode" style="width:80px" />
+            </label>
+
+            <button id="startBtn">Start</button>
+            <button id="resetBtn" class="secondary">Reset Score</button>
+        </div>
+
+        <div class="question" id="question" aria-live="polite">Press Start to begin</div>
+
+        <div class="row">
+            <input id="answer" class="answer-input" type="text" inputmode="numeric" placeholder="Your answer" aria-label="Type your answer" />
+            <button id="checkBtn">Check</button>
+            <button id="nextBtn" class="secondary">Next</button>
+            <button id="revealBtn" class="secondary">Reveal</button>
+        </div>
+
+        <div id="feedback" class="feedback" aria-live="polite"></div>
+        <div id="hint" class="hint"></div>
+
+        <div class="stats" aria-hidden="false">
+            <div>Score: <span id="score">0</span></div>
+            <div>Asked: <span id="asked">0</span></div>
+            <div>Correct: <span id="correct">0</span></div>
+            <div>Streak: <span id="streak">0</span></div>
+        </div>
+
+        <footer>Division produces whole-number results (no fractions) to keep it simple.</footer>
+    </main>
+
+    <script>
+        // Simple math practice app
+        const opEl = document.getElementById('operation');
+        const diffEl = document.getElementById('difficulty');
+        const countEl = document.getElementById('count');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const questionEl = document.getElementById('question');
+        const answerEl = document.getElementById('answer');
+        const checkBtn = document.getElementById('checkBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const revealBtn = document.getElementById('revealBtn');
+        const feedbackEl = document.getElementById('feedback');
+        const hintEl = document.getElementById('hint');
+        const scoreEl = document.getElementById('score');
+        const askedEl = document.getElementById('asked');
+        const correctEl = document.getElementById('correct');
+        const streakEl = document.getElementById('streak');
+
+        let current = null;
+        let stats = {score:0, asked:0, correct:0, streak:0};
+        let totalQuestions = 0;
+        let modeCount = 0; // 0 means unlimited
+
+        function randInt(max) {
+            return Math.floor(Math.random() * (max + 1));
+        }
+
+        function pickOperation() {
+            const op = opEl.value;
+            if (op === 'all') {
+                const arr = ['add','sub','mul','div'];
+                return arr[Math.floor(Math.random()*arr.length)];
+            }
+            return op;
+        }
+
+        function generateQuestion() {
+            const max = parseInt(diffEl.value,10) || 10;
+            const op = pickOperation();
+            let a, b, text, ans, hint;
+            if (op === 'add') {
+                a = randInt(max); b = randInt(max);
+                ans = a + b; text = `${a} + ${b} = ?`;
+            } else if (op === 'sub') {
+                a = randInt(max); b = randInt(max);
+                if (b > a) [a,b] = [b,a];
+                ans = a - b; text = `${a} − ${b} = ?`;
+            } else if (op === 'mul') {
+                a = randInt(Math.min(20, max)); b = randInt(Math.min(12, max)); // keep products reasonable
+                ans = a * b; text = `${a} × ${b} = ?`;
+            } else { // div
+                b = randInt(Math.max(1, Math.min(12, max))) || 1;
+                const q = randInt(Math.max(1, Math.min(12, max)));
+                a = b * q;
+                ans = q; text = `${a} ÷ ${b} = ?`;
+                hint = `Try dividing ${a} by ${b} using multiplication facts.`;
+            }
+            current = {a,b,op,ans,text,shown:false, hint};
+            questionEl.textContent = text;
+            feedbackEl.textContent = '';
+            hintEl.textContent = '';
+            answerEl.value = '';
+            answerEl.focus();
+        }
+
+        function startPractice() {
+            stats = {score:0, asked:0, correct:0, streak:0};
+            updateStats();
+            totalQuestions = parseInt(countEl.value,10) || 0;
+            modeCount = totalQuestions;
+            generateQuestion();
+        }
+
+        function updateStats() {
+            scoreEl.textContent = stats.score;
+            askedEl.textContent = stats.asked;
+            correctEl.textContent = stats.correct;
+            streakEl.textContent = stats.streak;
+        }
+
+        function normalizeInput(v) {
+            v = v.trim();
+            if (v === '') return null;
+            // accept integers only for now
+            const n = Number(v);
+            return Number.isFinite(n) ? n : null;
+        }
+
+        function checkAnswer() {
+            if (!current) return;
+            const val = normalizeInput(answerEl.value);
+            if (val === null) { feedbackEl.textContent = 'Please enter an answer.'; feedbackEl.className='feedback bad'; return; }
+            stats.asked += 1;
+            const correct = Math.abs(val - current.ans) < 1e-9;
+            if (correct) {
+                stats.correct += 1;
+                stats.score += 10;
+                stats.streak += 1;
+                feedbackEl.textContent = 'Correct! 🎉';
+                feedbackEl.className = 'feedback good';
+            } else {
+                stats.streak = 0;
+                stats.score -= 2;
+                feedbackEl.textContent = `Not quite. Answer: ${current.ans}`;
+                feedbackEl.className = 'feedback bad';
+                if (current.hint) hintEl.textContent = current.hint;
+            }
+            updateStats();
+            if (modeCount > 0) {
+                modeCount -= 1;
+                if (modeCount <= 0) {
+                    questionEl.textContent = 'Finished!';
+                    return;
+                }
+            }
+            current.shown = true;
+        }
+
+        function nextQuestion() {
+            if (modeCount === 0 && parseInt(countEl.value,10) > 0 && stats.asked >= parseInt(countEl.value,10)) {
+                questionEl.textContent = 'Finished!';
+                return;
+            }
+            generateQuestion();
+        }
+
+        function revealAnswer() {
+            if (!current) return;
+            feedbackEl.textContent = `Answer: ${current.ans}`;
+            feedbackEl.className = 'feedback bad';
+            if (current.hint) hintEl.textContent = current.hint;
+            current.shown = true;
+        }
+
+        startBtn.addEventListener('click', startPractice);
+        checkBtn.addEventListener('click', checkAnswer);
+        nextBtn.addEventListener('click', nextQuestion);
+        revealBtn.addEventListener('click', revealAnswer);
+        resetBtn.addEventListener('click', () => { stats = {score:0,asked:0,correct:0,streak:0}; updateStats(); questionEl.textContent='Press Start to begin'; feedbackEl.textContent=''; hintEl.textContent=''; current=null; });
+
+        answerEl.addEventListener('keydown', e => {
+            if (e.key === 'Enter') checkAnswer();
+        });
+
+        // generate a starter sample question
+        generateQuestion();
+        feedbackEl.textContent = 'Press Check to verify answer.';
+    </script>
+</body>
+</html>
